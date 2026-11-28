@@ -176,6 +176,12 @@ final class BroadcastTest extends TestCase
         $e = $this->thrown(fn() => $pr->broadcast('ab12', 'ok', title: str_repeat('t', 41)));
         self::assertMatchesRegularExpression('/title.*40.*41/', $e->getMessage());
         self::assertCount(2, $http->requests);
+
+        // Laravel trims before it counts: padding it strips never counts here.
+        $pr->broadcast('public1', " \u{00A0}" . $message . "\u{200B}\n", title: "\t" . $title . "\u{3000}");
+        self::assertCount(3, $http->requests);
+        $e = $this->thrown(fn() => $pr->broadcast('ab12', ' ' . str_repeat('m', 161) . ' '));
+        self::assertMatchesRegularExpression('/message.*160.*161/', $e->getMessage());
     }
 
     public function testAnEmptyOrBlankMessageIsRefused(): void

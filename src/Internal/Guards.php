@@ -45,7 +45,9 @@ final class Guards
         if (!Str::isUtf8($value)) {
             throw PingRoomException::invalidRequest("`{$field}` must be valid UTF-8.");
         }
-        $length = Str::length($value);
+        // Measured as the server measures it, after TrimStrings: padding it
+        // strips never counts against the cap.
+        $length = Str::length(Str::trimLikeLaravel($value));
         if ($length > $max) {
             throw PingRoomException::invalidRequest("`{$field}` may have at most {$max} characters (got {$length}).");
         }

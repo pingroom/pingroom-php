@@ -175,7 +175,7 @@ final class MetricRules
             throw self::invalid("`{$field}` must be a string for the text format.");
         }
         if (!Str::isUtf8($value)
-            || Str::length($value) > Metrics::MAX_TEXT_VALUE_LENGTH
+            || Str::length(Str::trimLikeLaravel($value)) > Metrics::MAX_TEXT_VALUE_LENGTH
             || Str::isBlank($value)) {
             throw self::invalid("`{$field}` must be 1–" . Metrics::MAX_TEXT_VALUE_LENGTH . ' characters for the text format.');
         }
