@@ -85,6 +85,32 @@ final class PingActionsContractTest extends TestCase
         }
     }
 
+    /**
+     * What the server's delivery check refuses in a webhook button's URL (its
+     * `PingActionRules::webhookDeliveryProblem`). The shared fixture has no
+     * vector for these yet, so the three cases are spelled out here; an `open`
+     * button with the same URL is not held to them.
+     */
+    public function testAWebhookUrlTheServersDeliveryCheckRefusesIsRefusedHere(): void
+    {
+        $refused = [
+            'https://example.xn--p1ai/hook' => 'top-level domain of plain letters',
+            'https://example.com#frag' => 'cannot have a # straight after the hostname',
+            'https://example.com/a%zz' => 'only to start an escape',
+            'https://example.com/a%' => 'only to start an escape',
+        ];
+        foreach ($refused as $url => $reason) {
+            $verdict = PingActionRules::urlVerdict($url, PingAction::WEBHOOK);
+            self::assertNotNull($verdict['error'], $url);
+            self::assertStringContainsString($reason, $verdict['error'], $url);
+            self::assertNull(PingActionRules::urlVerdict($url, PingAction::OPEN_URL)['error'], $url);
+        }
+
+        foreach (['https://example.com/a%20b', 'https://example.com/hook?q=100%', 'https://xn--bcher-kva.ch/hook'] as $url) {
+            self::assertNull(PingActionRules::urlVerdict($url, PingAction::WEBHOOK)['error'], $url);
+        }
+    }
+
     public function testThePingActionBuildersAgreeWithTheLabelAndUrlVectors(): void
     {
         foreach ($this->fixture['label_vectors'] as $vector) {

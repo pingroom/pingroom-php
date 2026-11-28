@@ -354,6 +354,10 @@ final class PingActionRules
             return $refuse('A button url needs a public hostname such as example.com: no IP address, localhost or internal name.');
         }
 
+        if ($type === PingAction::WEBHOOK && ($problem = self::webhookDeliveryProblem($rest, $authority, $host)) !== null) {
+            return $refuse($problem);
+        }
+
         // The same characters through PHP's own parser must name the same host,
         // or the two readings could disagree about where it goes.
         $parsed = parse_url($url);
@@ -366,6 +370,31 @@ final class PingActionRules
         }
 
         return ['url' => $url, 'host' => $host, 'error' => null];
+    }
+
+    /**
+     * What the server's delivery check refuses in a `webhook` button's URL
+     * that the rules above let through, or null (the server's
+     * `PingActionRules::webhookDeliveryProblem`, same messages): a punycode
+     * top-level domain, a `#` straight after the host, and a `%` before the
+     * query that does not start a `%XX` escape. The server answers each with
+     * a 422; refused here, the send never leaves.
+     */
+    private static function webhookDeliveryProblem(string $rest, string $authority, string $host): ?string
+    {
+        if (str_starts_with(substr((string) strrchr($host, '.'), 1), 'xn--')) {
+            return 'A webhook button url needs a top-level domain of plain letters, such as .com: deliveries refuse a punycode one.';
+        }
+
+        if (($rest[strlen($authority)] ?? '') === '#') {
+            return 'A webhook button url cannot have a # straight after the hostname: start the path with / first.';
+        }
+
+        if (preg_match('/%(?![0-9A-Fa-f]{2})/', substr($rest, 0, strcspn($rest, '?'))) === 1) {
+            return 'A webhook button url may use % in its path only to start an escape such as %20: write a literal % as %25.';
+        }
+
+        return null;
     }
 
     /**
