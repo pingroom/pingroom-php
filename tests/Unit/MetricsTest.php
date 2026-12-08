@@ -158,7 +158,7 @@ final class MetricsTest extends TestCase
         $pr->metrics->set('ab12', 'k', $padded);
         self::assertSame($padded, $http->jsonBody()['value']);
         $pr->metrics->set('ab12', 'k', $padded, format: 'text');
-        self::assertSame($padded, $http->jsonBody()['value']);
+        self::assertSame($padded, $http->jsonBody(1)['value']);
         self::assertCount(2, $http->requests);
         $e = $this->thrown(fn() => $pr->metrics->set('ab12', 'k', ' ' . str_repeat('x', 25) . ' ', format: 'text'));
         self::assertMatchesRegularExpression('/1–24 characters for the text format/', $e->getMessage());
