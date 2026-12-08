@@ -105,7 +105,7 @@ final class MetricRules
             // No format and a string: text for a new metric, a number for an
             // existing numeric one. Hold it to the limits both would.
             if (!Str::isUtf8($value)
-                || Str::length($value) > Metrics::MAX_TEXT_VALUE_LENGTH
+                || Str::length(Str::trimLikeLaravel($value)) > Metrics::MAX_TEXT_VALUE_LENGTH
                 || Str::isBlank($value)
                 || preg_match(self::CONTROL, $value) === 1) {
                 throw self::invalid(

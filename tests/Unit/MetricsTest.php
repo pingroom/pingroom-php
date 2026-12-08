@@ -149,6 +149,24 @@ final class MetricsTest extends TestCase
         self::assertSame('invalid_request', $this->thrown(fn() => $pr->metrics->set('ab12', 'k', str_repeat('😀', 25), format: 'text'))->errorCode);
     }
 
+    public function testATextValueIsCountedAfterTheServersTrimAndSentAsGiven(): void
+    {
+        [$pr, $http] = $this->clientAnswering(self::stored());
+        // Laravel's TrimStrings strips Unicode whitespace and invisible characters
+        // before the 24-character cap is checked.
+        $padded = " \u{00A0}" . str_repeat('x', 24) . "\u{200B}\u{3000}";
+        $pr->metrics->set('ab12', 'k', $padded);
+        self::assertSame($padded, $http->jsonBody()['value']);
+        $pr->metrics->set('ab12', 'k', $padded, format: 'text');
+        self::assertSame($padded, $http->jsonBody()['value']);
+        self::assertCount(2, $http->requests);
+        $e = $this->thrown(fn() => $pr->metrics->set('ab12', 'k', ' ' . str_repeat('x', 25) . ' ', format: 'text'));
+        self::assertMatchesRegularExpression('/1–24 characters for the text format/', $e->getMessage());
+        $e = $this->thrown(fn() => $pr->metrics->set('ab12', 'k', ' ' . str_repeat('x', 25) . ' '));
+        self::assertMatchesRegularExpression('/1–24 characters/', $e->getMessage());
+        self::assertCount(2, $http->requests);
+    }
+
     public function testACurrencyCodeIsCheckedForItsShapeOnlyTheServerOwnsTheList(): void
     {
         [$pr, $http] = $this->clientAnswering(self::stored());
